@@ -21,10 +21,25 @@
   // AI'nin ürettiği veri (boot.js koyar). Yoksa oyun aşağıdaki varsayılan
   // deprem çantası setiyle açılır, yani tek başına da çalışır.
   const V = window.OYUN_VERISI || {};
+  // Arayüz dili: AI "dil":"en" gönderirse bütün oyun yazıları İngilizce olur (varsayılan Türkçe)
+  const DIL = String(V.dil || "tr").toLowerCase().startsWith("en") ? "en" : "tr";
+  const T = {
+    tr: { puan:"PUAN:", sure:"Süre", kombo:"KOMBO", kural:"Yanlış seçim 5 puan düşürür!", yanlis:"Dikkat! Bu doğru değil ❌",
+          kazandin:"Kazandın! 🎉", kaybettin:"⏳ Süre bitti!", tekrar:"Tekrar dene 💪", dogru:"Doğru", yanlisK:"Yanlış",
+          puanK:"Puan", bonus:"Süre Bonusu", lakap:"Lakap", yeniden:"Yeniden Başla", sesAcik:"Ses: Açık 🔊", sesKapali:"Ses: Kapalı 🔇",
+          yeniTur:(n)=>`Yeni tur! Hedef: ${n} doğru 🎯`, ipucu:(n)=>`Doğruya tıkla → 🎒 | Yanlış → ⬇️  | Hedef: ${n} doğru`,
+          rozet:[["🥇 Altın Rozet","Konu Ustası"],["🥈 Gümüş Rozet","Keskin Göz"],["🥉 Bronz Rozet","Dikkatli Öğrenci"],["🟢 Yeşil Rozet","İyi Başlangıç"],["🔵 Gelişim Rozeti","Bir Tur Daha!"]] },
+    en: { puan:"SCORE:", sure:"Time", kombo:"COMBO", kural:"Wrong pick: -5 points!", yanlis:"Oops! That one doesn't fit ❌",
+          kazandin:"You win! 🎉", kaybettin:"⏳ Time's up!", tekrar:"Try again 💪", dogru:"Right", yanlisK:"Wrong",
+          puanK:"Score", bonus:"Time bonus", lakap:"Title", yeniden:"Play Again", sesAcik:"Sound: On 🔊", sesKapali:"Sound: Off 🔇",
+          yeniTur:(n)=>`New round! Goal: ${n} right picks 🎯`, ipucu:(n)=>`Tap a right card → 🎒 | Avoid wrong ones | Goal: ${n}`,
+          rozet:[["🥇 Gold Badge","Topic Master"],["🥈 Silver Badge","Sharp Eye"],["🥉 Bronze Badge","Careful Learner"],["🟢 Green Badge","Good Start"],["🔵 Growth Badge","One More Round!"]] }
+  }[DIL];
+  document.documentElement.lang = DIL;
   const BASLIK = V.baslik || "Doğru Eşyaları Seç!";
   const ETIKET = V.etiket || "AFAD";
-  const KURAL  = V.kural  || "Yanlış seçim 5 puan düşürür!";
-  const YANLIS_MESAJ = V.yanlis_mesaj || "Dikkat! Bu doğru değil ❌";
+  const KURAL  = V.kural  || T.kural;
+  const YANLIS_MESAJ = V.yanlis_mesaj || T.yanlis;
   if (V.baslik) document.title = V.baslik;
 
   // Yazısız zemin: başlık, çanta etiketi ve kural satırı canvas'ta çiziliyor
@@ -68,6 +83,7 @@
 
   // ✅ FULLSCREEN BUTONU (BASE koordinatında) — İstersen burayı kaydır
   // "-5 kırmızı görselin" yanına almak için x/y değerlerini değiştir.
+  const FS_GOSTER = false;
   const FS_BTN = {
     x: BASE_W - 200,
     y: BASE_H - 200,
@@ -421,7 +437,7 @@
   const comboUI = { text:"", a:0, s:1, x:560, y:210 };
   function showCombo(){
     if (combo <= 1) { comboUI.a = 0; return; }
-    comboUI.text = `KOMBO x${combo}`;
+    comboUI.text = `${T.kombo} x${combo}`;
     comboUI.a = 1;
     comboUI.s = 1.15;
     tween({
@@ -439,11 +455,8 @@
   };
 
   function getBadgeAndTitle(finalScore){
-    if (finalScore >= 190) return { badge:"🥇 Altın Rozet", title:"Konu Ustası" };
-    if (finalScore >= 160) return { badge:"🥈 Gümüş Rozet", title:"Keskin Göz" };
-    if (finalScore >= 130) return { badge:"🥉 Bronz Rozet", title:"Dikkatli Öğrenci" };
-    if (finalScore >= 100) return { badge:"🟢 Yeşil Rozet", title:"İyi Başlangıç" };
-    return { badge:"🔵 Gelişim Rozeti", title:"Bir Tur Daha!" };
+    const r = T.rozet, i = finalScore >= 190 ? 0 : finalScore >= 160 ? 1 : finalScore >= 130 ? 2 : finalScore >= 100 ? 3 : 4;
+    return { badge:r[i][0], title:r[i][1] };
   }
 
   function showEndScreen(win){
@@ -462,19 +475,19 @@
     const bt = getBadgeAndTitle(finalScore);
 
     if (win){
-      endUI.title = "Kazandın! 🎉";
+      endUI.title = T.kazandin;
       endUI.desc =
-        `Doğru: ${goodCollected}/${TARGET_GOODS}   Yanlış: ${badPicked}\n` +
-        `Puan: ${score}   Süre Bonusu: +${timeBonus}\n` +
-        `${bt.badge}  |  Lakap: ${bt.title}`;
+        `${T.dogru}: ${goodCollected}/${TARGET_GOODS}   ${T.yanlisK}: ${badPicked}\n` +
+        `${T.puanK}: ${score}   ${T.bonus}: +${timeBonus}\n` +
+        `${bt.badge}  |  ${T.lakap}: ${bt.title}`;
       pulseBag(); sfxGood();
     } else {
-      endUI.title = "⏳ Kaybettin!";
+      endUI.title = T.kaybettin;
       endUI.desc =
-        `Süre bitti, tekrar dene 💪\n` +
-        `Doğru: ${goodCollected}/${TARGET_GOODS}   Yanlış: ${badPicked}\n` +
-        `Puan: ${score}\n` +
-        `${bt.badge}  |  Lakap: ${bt.title}`;
+        `${T.tekrar}\n` +
+        `${T.dogru}: ${goodCollected}/${TARGET_GOODS}   ${T.yanlisK}: ${badPicked}\n` +
+        `${T.puanK}: ${score}\n` +
+        `${bt.badge}  |  ${T.lakap}: ${bt.title}`;
       shake(10, 14); sfxBad();
     }
   }
@@ -807,7 +820,7 @@
       n._fallStepper = null;
     }
 
-    showToast(`Yeni tur! Hedef: ${TARGET_GOODS} doğru 🎯`, 0xffde59);
+    showToast(T.yeniTur(TARGET_GOODS), 0xffde59);
   }
 
   window.addEventListener("keydown", (e)=>{
@@ -815,7 +828,7 @@
     if (k === "r") resetGame();
     if (k === "m"){
       muted = !muted;
-      showToast(muted ? "Ses: Kapalı 🔇" : "Ses: Açık 🔊", 0xffffff);
+      showToast(muted ? T.sesKapali : T.sesAcik, 0xffffff);
     }
     if (!running && (k === "enter" || k === " ")) resetGame();
   });
@@ -849,7 +862,7 @@
     const sy = e.clientY - rect.top;
     const w = toWorld(sx, sy);
 
-    hoverFsBtn = pointInRect(w.x, w.y, FS_BTN);
+    hoverFsBtn = FS_GOSTER && pointInRect(w.x, w.y, FS_BTN);
 
     if (endUI.visible){
       hoverSlot = -1;
@@ -868,7 +881,7 @@
     const w = toWorld(sx, sy);
 
     // ✅ Fullscreen butonu öncelikli
-    if (pointInRect(w.x, w.y, FS_BTN)){
+    if (FS_GOSTER && pointInRect(w.x, w.y, FS_BTN)){
       sfxClick();
       toggleFullscreen();
       return;
@@ -950,6 +963,11 @@
     ctx.restore();
   }
   function drawPlates(){
+    // "PUAN:" zemine gömülü; başka dilde üstüne ahşap plaka + çeviri
+    if (DIL !== "tr"){
+      plate(322, 40, 180, 54, 8, "rgb(150,92,50)", "rgb(120,70,36)", 1);
+      drawTextStrokeFill(T.puan, 412, 68, fitFont(T.puan, 165, 40, 20), "#f6e7c6", "#3a1f0c", 5);
+    }
     // Başlık tahtası
     plate(1082, 86, 520, 68, 10, "rgb(140,79,40)", "rgb(104,57,28)", 0.92);
     drawTextStrokeFill(BASLIK, 1342, 121, fitFont(BASLIK, 490, 50, 22),
@@ -1059,7 +1077,7 @@
     ctx.fillStyle = "rgba(16,22,47,0.9)";
     ctx.fill();
     ctx.restore();
-    drawTextStrokeFill(`⌛ Süre: ${timeLeft}`,
+    drawTextStrokeFill(`⌛ ${T.sure}: ${timeLeft}`,
       TIMER_PLATE.x + TIMER_PLATE.w/2,
       TIMER_PLATE.y + TIMER_PLATE.h/2 + 2,
       "900 30px Arial",
@@ -1149,8 +1167,8 @@
     }
     ctx.restore();
 
-    // ✅ FULLSCREEN BUTONU (sağ alt)
-    {
+    // Tam ekran düğmesi kaldırıldı (2026-12-06): oyun AI-LA'nın kendi çerçevesinde açılıyor
+    if (FS_GOSTER) {
       const fs = isFullscreen();
       const label = fs ? "🗗" : "⛶";
 
@@ -1225,7 +1243,7 @@
       ctx.fill();
       ctx.restore();
 
-      drawTextStrokeFill("Yeniden Başla",
+      drawTextStrokeFill(T.yeniden,
         endUI.btn.x + endUI.btn.w/2,
         endUI.btn.y + endUI.btn.h/2,
         "900 26px Arial",
@@ -1281,7 +1299,7 @@
 
     initSlots();
     buildGrid();
-    showToast(`Doğruya tıkla → 🎒 | Yanlış → ⬇️  | Hedef: ${TARGET_GOODS} doğru`, 0xffde59);
+    showToast(T.ipucu(TARGET_GOODS), 0xffde59);
 
     requestAnimationFrame(loop);
   }
